@@ -9,28 +9,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain
         run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu
       - name: Build i2cread
         run: |
-          aarch64-linux-gnu-gcc -O2 -static -o i2cread i2cread.c
-          aarch64-linux-gnu-strip i2cread
-          file i2cread
-      - name: Publish to dist branch
+          mkdir -p out
+          aarch64-linux-gnu-gcc -O2 -static -o out/i2cread i2cread.c
+          aarch64-linux-gnu-strip out/i2cread
+          file out/i2cread
+      - name: Publish to dist branch (append, keep .ko files)
         run: |
-          mv i2cread /tmp/i2cread-new
+          git clone -q --depth 1 --branch dist "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" distrepo
+          cp out/i2cread distrepo/i2cread
+          cd distrepo
           git config user.name "build-bot"
           git config user.email "bot@users.noreply.github.com"
-          git fetch origin dist || true
-          if git rev-parse origin/dist >/dev/null 2>&1; then
-            git checkout dist
-          else
-            git checkout --orphan dist
-          fi
-          mv /tmp/i2cread-new i2cread
-          chmod +x i2cread
           git add i2cread
-          git commit -m "update i2cread" || echo "no changes"
+          git commit -m "update i2cread run $GITHUB_RUN_ID" || echo "no changes"
           git push origin dist
