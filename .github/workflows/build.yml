@@ -8,6 +8,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -64,6 +66,17 @@ jobs:
           aarch64-linux-gnu-gcc -static -O2 -o out/i2cread i2cread.c || \
           gcc -static -O2 -o out/i2cread i2cread.c
           file out/i2cread
+
+      - name: Publish artifacts to dist branch (anonymous-download friendly)
+        if: success()
+        run: |
+          cd out
+          git init -q -b dist .
+          git config user.email "bot@users.noreply.github.com"
+          git config user.name "dist-bot"
+          git add -A
+          git commit -q -m "artifacts run $GITHUB_RUN_ID $(date -u +%Y%m%d%H%M)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dist:dist
 
       - uses: actions/upload-artifact@v4
         with:
