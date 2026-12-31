@@ -1,0 +1,66 @@
+name: build-sy20-usb-host-kmods
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            bc bison flex libssl-dev libelf-dev kmod
+
+      - name: Download kernel source 5.10.210
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v5.x/linux-5.10.210.tar.xz
+          tar xf linux-5.10.210.tar.xz
+
+      - name: Configure (defconfig + SY20 fragment)
+        run: |
+          cd linux-5.10.210
+          make ARCH=arm64 defconfig
+          ./scripts/kconfig/merge_config.sh -m .config ../sy20.fragment
+          make ARCH=arm64 olddefconfig
+          grep -E "CONFIG_(USB=|USB_GADGET|USB_DWC3|USB_XHCI|USB_USBNET|USB_NET_CDC|USB_NET_RNDIS|USB_RTL8152|USB_NET_AX88|USB_COMMON|LOCALVERSION|MODVERSIONS|MODULE_SIG|MODULE_UNLOAD|SMP=|PREEMPT=|ARM64_4K_PAGES)" .config || true
+
+      - name: Build kernel + modules
+        run: |
+          cd linux-5.10.210
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- -j$(nproc)
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules -j$(nproc)
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- kernelrelease || true
+
+      - name: Collect module artifacts
+        run: |
+          mkdir -p out
+          cd linux-5.10.210
+          for f in \
+            drivers/usb/core/usbcore.ko \
+            drivers/usb/host/xhci-hcd.ko \
+            drivers/usb/host/xhci-plat-hcd.ko \
+            drivers/usb/dwc3/dwc3.ko \
+            drivers/usb/common/usb-common.ko \
+            drivers/net/usb/usbnet.ko \
+            drivers/net/usb/cdc_ether.ko \
+            drivers/net/usb/cdc_ncm.ko \
+            drivers/net/usb/rndis_host.ko \
+            drivers/net/usb/r8152.ko \
+            drivers/net/usb/asix.ko \
+            drivers/net/usb/ax88179_178a.ko ; do
+            [ -f "$f" ] && cp -v "$f" ../out/ || echo "MISSING: $f"
+          done
+          file ../out/*.ko || true
+          modinfo ../out/usbcore.ko | grep -E "vermagic" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sy20-usb-host-kmods
+          path: out/
+          retention-days: 30
