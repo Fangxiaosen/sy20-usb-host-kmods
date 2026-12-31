@@ -1,0 +1,33 @@
+name: build-i2cread-tool
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'i2cread.c'
+      - '.github/workflows/build-tool.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+      - name: Build i2cread
+        run: |
+          aarch64-linux-gnu-gcc -O2 -static -o i2cread i2cread.c
+          aarch64-linux-gnu-strip i2cread
+          file i2cread
+      - name: Publish to dist branch
+        run: |
+          git config user.name "build-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git fetch origin dist || true
+          if git rev-parse origin/dist >/dev/null 2>&1; then
+            git checkout dist
+          else
+            git checkout --orphan dist
+          fi
+          git add -f i2cread
+          git commit -m "update i2cread" || echo "no changes"
+          git push origin dist

@@ -11,10 +11,10 @@
 
 int main(int argc, char **argv) {
     if (argc < 4) { fprintf(stderr, "usage: %s bus addr reg [dump n]\n", argv[0]); return 1; }
-    int fd = open(argv[1], O_RDONLY);
+    int fd = open(argv[1], O_RDWR);
     if (fd < 0) { perror("open"); return 1; }
     int addr = (int)strtol(argv[2], 0, 0);
-    if (ioctl(fd, I2C_SLAVE, addr) < 0) { perror("ioctl"); return 1; }
+    if (ioctl(fd, I2C_SLAVE_FORCE, addr) < 0) { perror("ioctl"); return 1; }
     unsigned char reg = (unsigned char)strtol(argv[3], 0, 0);
     if (write(fd, &reg, 1) != 1) { perror("write reg"); return 1; }
     if (argc >= 5 && !strcmp(argv[4], "dump")) {
