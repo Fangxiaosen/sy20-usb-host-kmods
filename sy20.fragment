@@ -29,6 +29,16 @@ CONFIG_GENERIC_PHY=y
 CONFIG_PHY_PXA_28NM_HSIC=n
 CONFIG_PHY_PXA_28NM_USB2=n
 
+# The SoC has NO PCI, no ACPI and the vendor kernel exports no generic-PHY
+# symbols: keep those compiled OUT of the modules or insmod fails with
+# "Unknown symbol pci_disable_device / acpi_bus_get_device / phy_init".
+# CONFIG_PCI is not set
+# CONFIG_ACPI is not set
+# CONFIG_GENERIC_PHY is not set
+# CONFIG_USB_PHY is not set
+# CONFIG_USB_OTG is not set
+# CONFIG_USB_PCI is not set
+
 # USB network drivers (usbnet family)
 CONFIG_USB_USBNET=m
 CONFIG_USB_NET_CDCETHER=m
