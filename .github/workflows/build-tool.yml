@@ -20,6 +20,7 @@ jobs:
           file i2cread
       - name: Publish to dist branch
         run: |
+          mv i2cread /tmp/i2cread-new
           git config user.name "build-bot"
           git config user.email "bot@users.noreply.github.com"
           git fetch origin dist || true
@@ -28,6 +29,8 @@ jobs:
           else
             git checkout --orphan dist
           fi
-          git add -f i2cread
+          mv /tmp/i2cread-new i2cread
+          chmod +x i2cread
+          git add i2cread
           git commit -m "update i2cread" || echo "no changes"
           git push origin dist
