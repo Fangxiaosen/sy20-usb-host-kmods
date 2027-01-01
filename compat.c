@@ -73,13 +73,15 @@ const void *soc_device_match(const void *matches) { return 0; }
 EXPORT_SYMBOL(soc_device_match);
 
 /* r8152 needs NUMA-flavoured page allocation. Route to the generic
- * page allocator with NUMA_NO_NODE (-1) and no nodemask. */
-extern void *__alloc_pages_nodemask(c_gfp_t gfp, unsigned int order,
-				    int preferred_nid, void *nodemask);
+ * page allocator with NUMA_NO_NODE (-1) and no nodemask. Use the real
+ * kernel types here: <linux/module.h> already pulled in <linux/gfp.h>,
+ * so matching the in-tree prototypes avoids conflicting-types errors. */
+extern struct page *__alloc_pages_nodemask(gfp_t gfp_mask, unsigned int order,
+					   int preferred_nid, nodemask_t *nodemask);
 
-void *alloc_pages_current(c_gfp_t gfp, unsigned int order)
+struct page *alloc_pages_current(gfp_t gfp_mask, unsigned int order)
 {
-	return __alloc_pages_nodemask(gfp, order, -1, 0);
+	return __alloc_pages_nodemask(gfp_mask, order, -1, NULL);
 }
 EXPORT_SYMBOL(alloc_pages_current);
 
