@@ -62,6 +62,9 @@ jobs:
               # - TI_K3_AM65_CPSW_NUSS implies PHY_TI_GMII_SEL (which selects GENERIC_PHY)
               # - DRM_SUN4I selects PHY_SUN6I_MIPI_DPHY (selects GENERIC_PHY + MIPI_DPHY)
               s/^(CONFIG_TI_K3_AM65_CPSW_NUSS[A-Z0-9_]*|CONFIG_DRM_SUN4I[A-Z0-9_]*)=.*/# \1 is not set/
+              # PINCTRL_TEGRA_XUSB is "def_bool y if ARCH_TEGRA" and ARCH_TEGRA=y in
+              # arm64 defconfig; it selects GENERIC_PHY. Explicit n beats def_bool.
+              s/^(CONFIG_PINCTRL_TEGRA_XUSB)=.*/# \1 is not set/
             ' .config
             make ARCH=arm64 olddefconfig
           done
