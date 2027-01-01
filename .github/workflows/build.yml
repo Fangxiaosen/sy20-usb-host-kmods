@@ -61,7 +61,7 @@ jobs:
               # Kill the last two resurrectors of PHY drivers:
               # - TI_K3_AM65_CPSW_NUSS implies PHY_TI_GMII_SEL (which selects GENERIC_PHY)
               # - DRM_SUN4I selects PHY_SUN6I_MIPI_DPHY (selects GENERIC_PHY + MIPI_DPHY)
-              s/^(CONFIG_TI_K3_AM65_CPSW_NUSS[A-Z0-9_]*|CONFIG_DRM_SUN4I[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_TI_K3_AM65_CPSW_NUSS[A-Z0-9_]*|CONFIG_DRM_SUN4I[A-Z0-9_]*|CONFIG_DRM_ROCKCHIP)=.*/# \1 is not set/
               # PINCTRL_TEGRA_XUSB is "def_bool y if ARCH_TEGRA" (prompt-less, so a
               # direct "not set" is IGNORED by kconfig) and ARCH_TEGRA=y in arm64
               # defconfig; it selects GENERIC_PHY. Kill its condition instead.
@@ -74,7 +74,7 @@ jobs:
           echo "--- residual PHY drivers (must be all 'not set') ---"
           grep -E "^CONFIG_PHY_" .config | head -30 || true
           echo "--- GENERIC_PHY selector diagnostics ---"
-          grep -E "^CONFIG_(ARMADA375_USBCLUSTER_PHY|BCM_KONA_USB2_PHY|OMAP_USB2|TI_PIPE3|TWL4030_USB|SATA_DWC|SATA_MV|USB_EHCI_HCD_STI|USB_OHCI_HCD_STI|USB_MUSB[A-Z0-9_]*|VIDEO_S5P_MIPI_CSIS|DRM_ZYNQMP_DPSUB|MSCC_OCELOT_SWITCH|PINCTRL_TEGRA_XUSB|DRM_SUN4I|TI_K3_AM65_CPSW_NUSS)=" .config || echo "(none enabled)"
+          grep -E "^CONFIG_(ARMADA375_USBCLUSTER_PHY|BCM_KONA_USB2_PHY|OMAP_USB2|TI_PIPE3|TWL4030_USB|SATA_DWC|SATA_MV|USB_EHCI_HCD_STI|USB_OHCI_HCD_STI|USB_MUSB[A-Z0-9_]*|VIDEO_S5P_MIPI_CSIS|DRM_ZYNQMP_DPSUB|MSCC_OCELOT_SWITCH|PINCTRL_TEGRA_XUSB|DRM_SUN4I|DRM_ROCKCHIP|TI_K3_AM65_CPSW_NUSS)=" .config || echo "(none enabled)"
 
       - name: Build kernel + modules
         run: |
