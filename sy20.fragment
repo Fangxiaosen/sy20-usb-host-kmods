@@ -18,26 +18,29 @@ CONFIG_USB_EHCI_HCD=n
 CONFIG_USB_OHCI_HCD=n
 
 # Dual-role DWC3 so host mode can be added without touching the built-in gadget-only dwc3
-CONFIG_USB_GADGET=y
+# HOST-only: avoids USB_ROLE_SWITCH / EXTCON framework symbols the vendor kernel
+# does not export (device mode keeps using the built-in vendor dwc3 gadget).
 CONFIG_USB_DWC3=m
-CONFIG_USB_DWC3_HOST=n
+CONFIG_USB_DWC3_HOST=y
 CONFIG_USB_DWC3_GADGET=n
-CONFIG_USB_DWC3_DUAL_ROLE=y
-
-# PHY framework
-CONFIG_GENERIC_PHY=y
-CONFIG_PHY_PXA_28NM_HSIC=n
-CONFIG_PHY_PXA_28NM_USB2=n
+CONFIG_USB_DWC3_DUAL_ROLE=n
 
 # The SoC has NO PCI, no ACPI and the vendor kernel exports no generic-PHY
 # symbols: keep those compiled OUT of the modules or insmod fails with
 # "Unknown symbol pci_disable_device / acpi_bus_get_device / phy_init".
+# NOTE: do NOT set CONFIG_GENERIC_PHY=y anywhere in this fragment - with it the
+# modules take real phy_init externs which the vendor kernel does not export.
+# With GENERIC_PHY=n linux/phy/phy.h provides static-inline stubs instead.
 # CONFIG_PCI is not set
 # CONFIG_ACPI is not set
 # CONFIG_GENERIC_PHY is not set
 # CONFIG_USB_PHY is not set
 # CONFIG_USB_OTG is not set
 # CONFIG_USB_PCI is not set
+# CONFIG_USB_GADGET is not set
+# CONFIG_USB_ROLE_SWITCH is not set
+# CONFIG_EXTCON is not set
+# CONFIG_DEBUG_FS is not set
 
 # USB network drivers (usbnet family)
 CONFIG_USB_USBNET=m
