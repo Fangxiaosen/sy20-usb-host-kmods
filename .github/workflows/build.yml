@@ -28,11 +28,23 @@ jobs:
         run: |
           cd linux-5.10.210
           make ARCH=arm64 defconfig
-          # Strip platform glue / PHY / extcon drivers that "select" frameworks
-          # (GENERIC_PHY, EXTCON, USB_ROLE_SWITCH, ...) the vendor kernel does not
-          # export; otherwise olddefconfig forces them back to =y and the modules
-          # reference unexported symbols.
-          sed -i -E '/^CONFIG_PHY_[A-Z0-9_]+=|^CONFIG_EXTCON[A-Z0-9_]*=|^CONFIG_USB_DWC3_(OMAP|EXYNOS|PCI|HAPS|KEYSTONE|MESON_G12A|OF_SIMPLE|ST|QCOM)=|^CONFIG_USB_XHCI_(RCAR|TEGRA)=|^CONFIG_USB_GPIO_VBUS=|^CONFIG_USB_ISP1760|^CONFIG_USB_OTG_FSM=/d' .config
+          # Disable platform glue / PHY / extcon / OTG drivers. They are enabled in
+          # arm64 defconfig and either "select" frameworks the vendor kernel does
+          # not export (GENERIC_PHY, EXTCON, USB_PHY, USB_ROLE_SWITCH) or come back
+          # via "default ARCH_*" lines if merely deleted. Converting to explicit
+          # "is not set" survives olddefconfig unless selected, and all their
+          # selectors are disabled here too.
+          sed -i -E '
+            s/^(CONFIG_PHY_[A-Z0-9_]+)=.*/# \1 is not set/
+            s/^(CONFIG_EXTCON[A-Z0-9_]*)=.*/# \1 is not set/
+            s/^(CONFIG_USB_XHCI_(RCAR|TEGRA))=.*/# \1 is not set/
+            s/^(CONFIG_USB_DWC3_(OMAP|EXYNOS|PCI|HAPS|KEYSTONE|MESON_G12A|OF_SIMPLE|ST|QCOM))=.*/# \1 is not set/
+            s/^(CONFIG_USB_CHIPIDEA[A-Z0-9_]*)=.*/# \1 is not set/
+            s/^(CONFIG_USB_MUSB[A-Z0-9_]*)=.*/# \1 is not set/
+            s/^(CONFIG_USB_DWC2[A-Z0-9_]*)=.*/# \1 is not set/
+            s/^(CONFIG_TYPEC[A-Z0-9_]*)=.*/# \1 is not set/
+            s/^(CONFIG_USB_CONN_GPIO|CONFIG_USB_RENESAS_USB3|CONFIG_NOP_USB_XCEIV|CONFIG_USB_GPIO_VBUS|CONFIG_USB_ISP1301|CONFIG_USB_OTG_FSM|CONFIG_USB_ISP1760[A-Z0-9_]*|CONFIG_USB_LGM_PHY|CONFIG_USB_TEGRA_PHY|CONFIG_USB_EHCI_HCD_STI|CONFIG_USB_OHCI_HCD_STI)=.*/# \1 is not set/
+          ' .config
           ./scripts/kconfig/merge_config.sh -m .config ../sy20.fragment
           make ARCH=arm64 olddefconfig
           grep -E "CONFIG_(USB=|USB_GADGET|USB_DWC3|USB_XHCI|USB_USBNET|USB_NET_CDC|USB_NET_RNDIS|USB_RTL8152|USB_NET_AX88|USB_COMMON|LOCALVERSION|MODVERSIONS|MODULE_SIG|MODULE_UNLOAD|SMP=|PREEMPT=|ARM64_4K_PAGES|GENERIC_PHY|USB_PHY|USB_ROLE_SWITCH|EXTCON|DEBUG_FS|PCI=|ACPI)" .config || true
