@@ -41,5 +41,32 @@ EXPORT_SYMBOL(pinctrl_pm_select_default_state);
 int pinctrl_pm_select_sleep_state(struct device *dev) { return 0; }
 EXPORT_SYMBOL(pinctrl_pm_select_sleep_state);
 
+/* Memory-management / DMI symbols trimmed from the vendor kernel.
+ * Implemented by calling the generic (exported) counterparts; node id is
+ * irrelevant on this single-cluster nosmp SoC. No kernel headers are
+ * included here on purpose: only <linux/module.h>, so that Kconfig-dependent
+ * macros (kmalloc_node, alloc_pages, ...) cannot collide with our definitions.
+ */
+typedef unsigned long c_size_t;
+typedef unsigned int c_gfp_t;
+
+extern void *__kmalloc(c_size_t size, c_gfp_t flags);
+extern void *kmem_cache_alloc(void *cachep, c_gfp_t flags);
+
+void *__kmalloc_node(c_size_t size, c_gfp_t flags, int node)
+{
+	return __kmalloc(size, flags);
+}
+EXPORT_SYMBOL(__kmalloc_node);
+
+void *kmem_cache_alloc_node(void *cachep, c_gfp_t flags, int node)
+{
+	return kmem_cache_alloc(cachep, flags);
+}
+EXPORT_SYMBOL(kmem_cache_alloc_node);
+
+const char *dmi_get_system_info(int field) { return 0; }
+EXPORT_SYMBOL(dmi_get_system_info);
+
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("SY20 vendor kernel missing-symbol compatibility shim");

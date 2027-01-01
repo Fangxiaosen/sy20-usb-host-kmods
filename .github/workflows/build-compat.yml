@@ -1,0 +1,56 @@
+name: build-sy20-compat
+
+# Fast iteration path for the compat shim: no full kernel build, just
+# modules_prepare + M= modules. Publishes compat.ko on branch "compat".
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            bc bison flex libssl-dev libelf-dev kmod
+
+      - name: Download kernel source 5.10.210
+        run: |
+          wget -q https://cdn.kernel.org/pub/linux/kernel/v5.x/linux-5.10.210.tar.xz
+          tar xf linux-5.10.210.tar.xz
+
+      - name: Configure (vermagic must match the main build)
+        run: |
+          cd linux-5.10.210
+          make ARCH=arm64 defconfig
+          ./scripts/kconfig/merge_config.sh -m .config ../sy20.fragment
+          make ARCH=arm64 olddefconfig
+          grep -E "^CONFIG_(LOCALVERSION|MODVERSIONS|MODULE_SIG|MODULE_UNLOAD|SMP|PREEMPT)" .config
+
+      - name: Build compat module
+        run: |
+          make -C linux-5.10.210 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules_prepare
+          mkdir -p compat
+          cp compat.c compat/
+          printf 'obj-m += compat.o\n' > compat/Makefile
+          make -C linux-5.10.210 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M=$PWD/compat modules
+          cp compat/compat.ko out-compat.ko
+          modinfo out-compat.ko | grep -E "vermagic"
+
+      - name: Publish compat branch
+        run: |
+          mkdir -p pub
+          cp out-compat.ko pub/compat.ko
+          cd pub
+          git init -q -b compat .
+          git config user.email "bot@users.noreply.github.com"
+          git config user.name "dist-bot"
+          git add -A
+          git commit -q -m "compat run $GITHUB_RUN_ID"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" compat:compat
