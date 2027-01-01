@@ -105,6 +105,15 @@ jobs:
           file ../out/*.ko || true
           modinfo ../out/usbcore.ko | grep -E "vermagic" || true
 
+      - name: Build compat shim (vendor kernel missing symbols)
+        run: |
+          mkdir -p compat
+          cp compat.c compat/
+          printf 'obj-m += compat.o\n' > compat/Makefile
+          make -C linux-5.10.210 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M=$PWD/compat modules
+          cp -v compat/compat.ko out/
+          modinfo out/compat.ko | grep -E "vermagic" || true
+
       - name: Build i2cread tool
         run: |
           aarch64-linux-gnu-gcc -static -O2 -o out/i2cread i2cread.c || \
