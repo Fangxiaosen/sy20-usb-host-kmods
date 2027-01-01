@@ -58,6 +58,10 @@ jobs:
               s/^(CONFIG_USB_DWC2[A-Z0-9_]*)=.*/# \1 is not set/
               s/^(CONFIG_TYPEC[A-Z0-9_]*)=.*/# \1 is not set/
               s/^(CONFIG_USB_CONN_GPIO|CONFIG_USB_RENESAS_USB3|CONFIG_NOP_USB_XCEIV|CONFIG_USB_GPIO_VBUS|CONFIG_USB_ISP1301|CONFIG_USB_OTG_FSM|CONFIG_USB_ISP1760[A-Z0-9_]*|CONFIG_USB_LGM_PHY|CONFIG_USB_TEGRA_PHY|CONFIG_USB_EHCI_HCD_STI|CONFIG_USB_OHCI_HCD_STI)=.*/# \1 is not set/
+              # Kill the last two resurrectors of PHY drivers:
+              # - TI_K3_AM65_CPSW_NUSS implies PHY_TI_GMII_SEL (which selects GENERIC_PHY)
+              # - DRM_SUN4I selects PHY_SUN6I_MIPI_DPHY (selects GENERIC_PHY + MIPI_DPHY)
+              s/^(CONFIG_TI_K3_AM65_CPSW_NUSS[A-Z0-9_]*|CONFIG_DRM_SUN4I[A-Z0-9_]*)=.*/# \1 is not set/
             ' .config
             make ARCH=arm64 olddefconfig
           done
