@@ -34,20 +34,37 @@ jobs:
           # via "default ARCH_*" lines if merely deleted. Converting to explicit
           # "is not set" survives olddefconfig unless selected, and all their
           # selectors are disabled here too.
-          sed -i -E '
-            s/^(CONFIG_PHY_[A-Z0-9_]+)=.*/# \1 is not set/
-            s/^(CONFIG_EXTCON[A-Z0-9_]*)=.*/# \1 is not set/
-            s/^(CONFIG_USB_XHCI_(RCAR|TEGRA))=.*/# \1 is not set/
-            s/^(CONFIG_USB_DWC3_(OMAP|EXYNOS|PCI|HAPS|KEYSTONE|MESON_G12A|OF_SIMPLE|ST|QCOM))=.*/# \1 is not set/
-            s/^(CONFIG_USB_CHIPIDEA[A-Z0-9_]*)=.*/# \1 is not set/
-            s/^(CONFIG_USB_MUSB[A-Z0-9_]*)=.*/# \1 is not set/
-            s/^(CONFIG_USB_DWC2[A-Z0-9_]*)=.*/# \1 is not set/
-            s/^(CONFIG_TYPEC[A-Z0-9_]*)=.*/# \1 is not set/
-            s/^(CONFIG_USB_CONN_GPIO|CONFIG_USB_RENESAS_USB3|CONFIG_NOP_USB_XCEIV|CONFIG_USB_GPIO_VBUS|CONFIG_USB_ISP1301|CONFIG_USB_OTG_FSM|CONFIG_USB_ISP1760[A-Z0-9_]*|CONFIG_USB_LGM_PHY|CONFIG_USB_TEGRA_PHY|CONFIG_USB_EHCI_HCD_STI|CONFIG_USB_OHCI_HCD_STI)=.*/# \1 is not set/
-          ' .config
+          # NOTE: run merge first, then converge sed+olddefconfig. Reason:
+          # olddefconfig assigns DEFAULT values to symbols absent from the
+          # config, and arm64 defconfig enables ARCH_MESON/ARCH_MVEBU/ARCH_MXC/
+          # ARCH_SUNXI/ARCH_ROCKCHIP/ARCH_BCM_IPROC/ARCH_QCOM/ARCH_HISI..., so
+          # platform PHY drivers NOT present in defconfig but carrying
+          # "default ARCH_*" (PHY_MESON_*, PHY_MVEBU_A3700_*, PHY_FSL_IMX8MQ_USB,
+          # PHY_SUN50I_USB3, PHY_ROCKCHIP_INNO_DSIDPHY, ...) resurrect on each
+          # olddefconfig pass and "select GENERIC_PHY"/"GENERIC_PHY_MIPI_DPHY"
+          # back on. Each pass materializes them into .config, the following sed
+          # converts them to explicit "is not set", which beats any "default".
+          # Three passes are enough for the fixed point.
           ./scripts/kconfig/merge_config.sh -m .config ../sy20.fragment
-          make ARCH=arm64 olddefconfig
-          grep -E "CONFIG_(USB=|USB_GADGET|USB_DWC3|USB_XHCI|USB_USBNET|USB_NET_CDC|USB_NET_RNDIS|USB_RTL8152|USB_NET_AX88|USB_COMMON|LOCALVERSION|MODVERSIONS|MODULE_SIG|MODULE_UNLOAD|SMP=|PREEMPT=|ARM64_4K_PAGES|GENERIC_PHY|USB_PHY|USB_ROLE_SWITCH|EXTCON|DEBUG_FS|PCI=|ACPI)" .config || true
+          for i in 1 2 3; do
+            sed -i -E '
+              s/^(CONFIG_GENERIC_PHY|CONFIG_GENERIC_PHY_MIPI_DPHY|CONFIG_USB_PHY|CONFIG_USB_ROLE_SWITCH)=.*/# \1 is not set/
+              s/^(CONFIG_PHY_[A-Z0-9_]+)=.*/# \1 is not set/
+              s/^(CONFIG_EXTCON[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_USB_XHCI_(RCAR|TEGRA))=.*/# \1 is not set/
+              s/^(CONFIG_USB_DWC3_(OMAP|EXYNOS|PCI|HAPS|KEYSTONE|MESON_G12A|OF_SIMPLE|ST|QCOM))=.*/# \1 is not set/
+              s/^(CONFIG_USB_CHIPIDEA[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_USB_MUSB[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_USB_DWC2[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_TYPEC[A-Z0-9_]*)=.*/# \1 is not set/
+              s/^(CONFIG_USB_CONN_GPIO|CONFIG_USB_RENESAS_USB3|CONFIG_NOP_USB_XCEIV|CONFIG_USB_GPIO_VBUS|CONFIG_USB_ISP1301|CONFIG_USB_OTG_FSM|CONFIG_USB_ISP1760[A-Z0-9_]*|CONFIG_USB_LGM_PHY|CONFIG_USB_TEGRA_PHY|CONFIG_USB_EHCI_HCD_STI|CONFIG_USB_OHCI_HCD_STI)=.*/# \1 is not set/
+            ' .config
+            make ARCH=arm64 olddefconfig
+          done
+          echo "--- framework check ---"
+          grep -E "^CONFIG_(GENERIC_PHY|USB_PHY|USB_ROLE_SWITCH|EXTCON|DEBUG_FS|PCI=|ACPI)=" .config || echo "(all frameworks off)"
+          echo "--- residual PHY drivers (must be all 'not set') ---"
+          grep -E "^CONFIG_PHY_" .config | head -30 || true
 
       - name: Build kernel + modules
         run: |
