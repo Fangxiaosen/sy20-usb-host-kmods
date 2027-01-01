@@ -28,9 +28,11 @@ CONFIG_USB_DWC3_DUAL_ROLE=n
 # The SoC has NO PCI, no ACPI and the vendor kernel exports no generic-PHY
 # symbols: keep those compiled OUT of the modules or insmod fails with
 # "Unknown symbol pci_disable_device / acpi_bus_get_device / phy_init".
-# NOTE: do NOT set CONFIG_GENERIC_PHY=y anywhere in this fragment - with it the
+# NOTE: do NOT enable the generic-PHY framework in this fragment - with it the
 # modules take real phy_init externs which the vendor kernel does not export.
-# With GENERIC_PHY=n linux/phy/phy.h provides static-inline stubs instead.
+# With the framework off, linux/phy/phy.h provides static-inline stubs instead.
+# (keep literal "CONFIG_xxx=y" patterns out of comment lines here: they confuse
+# scripts/kconfig/merge_config.sh's fragment parser)
 # CONFIG_PCI is not set
 # CONFIG_ACPI is not set
 # CONFIG_GENERIC_PHY is not set
