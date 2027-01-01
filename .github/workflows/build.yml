@@ -24,6 +24,22 @@ jobs:
           wget -q https://cdn.kernel.org/pub/linux/kernel/v5.x/linux-5.10.210.tar.xz
           tar xf linux-5.10.210.tar.xz
 
+      - name: Rename DWC3 platform driver to dwc3x
+        run: |
+          cd linux-5.10.210
+          # The vendor kernel has a BUILT-IN platform driver named "dwc3" bound
+          # to e8a00000.dwc3_core (gadget/ADB). A host-only dwc3.ko registering
+          # the same name aborts with "Driver 'dwc3' is already registered".
+          # Rename only the platform_driver .name (keep of_match_table intact so
+          # the same DT node still matches) -> /sys/bus/platform/drivers/dwc3x.
+          # Both drivers can then coexist; usb-role.sh unbinds the vendor one and
+          # binds dwc3x to switch the controller into host mode.
+          sed -i -E 's/(\.name[[:space:]]*=[[:space:]]*)"dwc3"/\1"dwc3x"/' drivers/usb/dwc3/core.c
+          echo "--- dwc3 driver name check ---"
+          grep -n -A4 -B4 '\.name[[:space:]]*=' drivers/usb/dwc3/core.c
+          grep -q '"dwc3x"' drivers/usb/dwc3/core.c
+          ! grep -q '\.name[[:space:]]*=[[:space:]]*"dwc3"' drivers/usb/dwc3/core.c
+
       - name: Configure (defconfig + SY20 fragment)
         run: |
           cd linux-5.10.210
