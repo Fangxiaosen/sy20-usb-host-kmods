@@ -68,5 +68,20 @@ EXPORT_SYMBOL(kmem_cache_alloc_node);
 const char *dmi_get_system_info(int field) { return 0; }
 EXPORT_SYMBOL(dmi_get_system_info);
 
+/* xhci-plat uses soc_device_match() for SoC quirks; no match on this SoC. */
+const void *soc_device_match(const void *matches) { return 0; }
+EXPORT_SYMBOL(soc_device_match);
+
+/* r8152 needs NUMA-flavoured page allocation. Route to the generic
+ * page allocator with NUMA_NO_NODE (-1) and no nodemask. */
+extern void *__alloc_pages_nodemask(c_gfp_t gfp, unsigned int order,
+				    int preferred_nid, void *nodemask);
+
+void *alloc_pages_current(c_gfp_t gfp, unsigned int order)
+{
+	return __alloc_pages_nodemask(gfp, order, -1, 0);
+}
+EXPORT_SYMBOL(alloc_pages_current);
+
 MODULE_LICENSE("GPL");
 MODULE_DESCRIPTION("SY20 vendor kernel missing-symbol compatibility shim");
