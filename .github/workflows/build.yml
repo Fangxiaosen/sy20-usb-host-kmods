@@ -72,6 +72,8 @@ jobs:
           grep -E "^CONFIG_(GENERIC_PHY|USB_PHY|USB_ROLE_SWITCH|EXTCON|DEBUG_FS|PCI=|ACPI)=" .config || echo "(all frameworks off)"
           echo "--- residual PHY drivers (must be all 'not set') ---"
           grep -E "^CONFIG_PHY_" .config | head -30 || true
+          echo "--- GENERIC_PHY selector diagnostics ---"
+          grep -E "^CONFIG_(ARMADA375_USBCLUSTER_PHY|BCM_KONA_USB2_PHY|OMAP_USB2|TI_PIPE3|TWL4030_USB|SATA_DWC|SATA_MV|USB_EHCI_HCD_STI|USB_OHCI_HCD_STI|USB_MUSB[A-Z0-9_]*|VIDEO_S5P_MIPI_CSIS|DRM_ZYNQMP_DPSUB|MSCC_OCELOT_SWITCH|PINCTRL_TEGRA_XUSB|DRM_SUN4I|TI_K3_AM65_CPSW_NUSS)=" .config || echo "(none enabled)"
 
       - name: Build kernel + modules
         run: |
@@ -118,6 +120,13 @@ jobs:
           git add -A
           git commit -q -m "artifacts run $GITHUB_RUN_ID $(date -u +%Y%m%d%H%M)"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" dist:dist
+
+      - name: Upload .config for debugging
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-dot-config
+          path: linux-5.10.210/.config
 
       - uses: actions/upload-artifact@v4
         with:
